@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小羊酱の灵感工坊 | V1.0 Harmony</title>
+    
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        /* * ==========================================
+ * 1. 活力马卡龙：色彩与全局定义
+ * ==========================================
+ */
+:root {
+    --soft-blue: #74c0fc;      /* 晴空蓝 */
+    --soft-pink: #ffafcc;      /* 樱花粉 */
+    --soft-purple: #cdb4db;    /* 薰衣草紫 */
+    --soft-green: #bbf7d0;     /* 薄荷绿 */
+    --text-main: #454d55;      /* 深灰蓝 */
+    --text-sub: #a0aec0;
+    --glass-white: rgba(255, 255, 255, 0.9); 
+    --accent: #ff8787;         /* 珊瑚橙 */
+    --sidebar-w: 300px;
+    --radius-lg: 35px;
+    --radius-md: 22px;
+    --shadow: 0 20px 40px rgba(149, 157, 165, 0.15);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+    margin: 0; 
+    background: linear-gradient(135deg, #fdfcfb 0%, #e2d1f9 100%);
+    color: var(--text-main); 
+    font-family: 'PingFang SC', 'Quicksand', 'Segoe UI', sans-serif;
+    min-height: 100vh; 
+    overflow-x: hidden;
+}
+[v-cloak] { display: none; }
+
+/* * ==========================================
+ * 2. 背景装饰层 (活力漂浮感)
+ * ==========================================
+ */
+.bg-blobs { position: fixed; inset: 0; z-index: -1; overflow: hidden; filter: blur(60px); }
+.blob {
+    position: absolute; border-radius: 50%; opacity: 0.5;
+    animation: move 25s infinite alternate cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+.blob-1 { width: 600px; height: 600px; background: var(--soft-blue); top: -10%; left: -5%; }
+.blob-2 { width: 500px; height: 500px; background: var(--soft-pink); bottom: -10%; right: -5%; animation-delay: -7s; }
+.blob-3 { width: 400px; height: 400px; background: var(--soft-green); top: 40%; left: 30%; animation-delay: -12s; }
+
+@keyframes move { 
+    0% { transform: translate(0, 0) scale(1) rotate(0deg); } 
+    100% { transform: translate(100px, 150px) scale(1.3) rotate(90deg); } 
+}
+
+/* * ==========================================
+ * 3. 侧边栏：灵动圆角
+ * ==========================================
+ */
+.sheep-sidebar {
+    position: fixed; left: 25px; top: 25px; bottom: 25px; width: var(--sidebar-w);
+    background: var(--glass-white); backdrop-filter: blur(25px);
+    border: 2px solid #ffffff; border-radius: var(--radius-lg);
+    padding: 45px 30px; z-index: 1000; box-shadow: var(--shadow);
+    display: flex; flex-direction: column;
+}
+
+.avatar-container {
+    width: 130px; height: 130px; margin: 0 auto 30px; position: relative;
+    /* 优化 2: 大幅减小浮动幅度，改为更精致的呼吸感 */
+    animation: breathing 5s infinite ease-in-out;
+}
+@keyframes breathing { 
+    0%, 100% { transform: translateY(0); } 
+    50% { transform: translateY(-3px); } 
+}
+
+.avatar-circle {
+    width: 100%; height: 100%; border-radius: 50%;
+    border: 5px solid #fff; box-shadow: 0 8px 25px rgba(255,175,204,0.3);
+    overflow: hidden; background: #fff;
+}
+.avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+
+.nav-menu { list-style: none; padding: 0; margin: 40px 0; }
+.nav-item {
+    padding: 14px 22px; margin-bottom: 12px; border-radius: 20px;
+    cursor: pointer; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+    display: flex; align-items: center; gap: 15px;
+    font-weight: 600; color: #7f8c8d;
+}
+.nav-item:hover { 
+    background: #fff; transform: scale(1.05) translateX(10px); 
+    color: var(--soft-blue); box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+}
+.nav-item.active { 
+    background: linear-gradient(45deg, var(--soft-blue), var(--soft-purple)); 
+    color: white; box-shadow: 0 10px 20px rgba(116,192,252,0.4);
+}
+
+/* * ==========================================
+ * 4. 主舞台与瀑布流 (灵感卡片)
+ * ==========================================
+ */
+.main-stage { margin-left: calc(var(--sidebar-w) + 70px); padding: 50px 40px 50px 0; position: relative; }
+
+/* 优化 1 & 3: 搜索框彻底重塑与增加装饰物 */
+.search-wrapper {
+    background: #fff; border-radius: 25px; padding: 12px 30px;
+    box-shadow: var(--shadow); display: flex; align-items: center; 
+    margin-bottom: 45px; max-width: 500px; border: 2px solid transparent;
+    transition: all 0.3s;
+    position: relative; /* 为装饰物定位 */
+}
+.search-wrapper:focus-within { 
+    border-color: var(--soft-pink); 
+    transform: translateY(-2px); 
+    box-shadow: 0 15px 30px rgba(255,175,204,0.25);
+}
+
+/* 核心：移除特定的 HTML 小边框，确保输入区干净流畅 */
+.search-input {
+    border: none;
+    background: transparent;
+    padding: 10px 0 10px 15px; /* 图标右侧留白，移除内部内边距和小边框 */
+    width: 100%;
+    outline: none;
+    font-size: 1rem;
+    color: var(--text-main);
+    font-family: inherit;
+    position: relative;
+    /* 移除 HTML 自带的特定样式干扰 */
+    -webkit-appearance: none;
+       -moz-appearance: none;
+            appearance: none;
+}
+.search-input::placeholder { color: var(--text-sub); }
+
+/* 装饰物：漂浮的小圆点和图形 */
+.search-wrapper::before, .search-wrapper::after {
+    content: '';
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    opacity: 0.6;
+    z-index: -1;
+    animation: drift 10s infinite alternate linear;
+}
+
+.search-wrapper::before {
+    background-color: var(--soft-green);
+    top: -25px;
+    left: -15px;
+    animation-delay: -3s;
+}
+
+.search-wrapper::after {
+    background-color: var(--soft-purple);
+    bottom: -20px;
+    right: 30px;
+    width: 12px; height: 12px;
+}
+
+@keyframes drift {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(10px, -8px); }
+}
+
+.waterfall { columns: 3 300px; column-gap: 30px; }
+.art-card {
+    break-inside: avoid; margin-bottom: 30px; background: white;
+    border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow);
+    transition: all 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+    position: relative; border: 1px solid rgba(0,0,0,0.02);
+}
+.art-card:hover { 
+    transform: translateY(-12px) scale(1.02); 
+    box-shadow: 0 30px 50px rgba(255,175,204,0.2);
+    border-color: var(--soft-pink);
+}
+.art-card img { width: 100%; display: block; transition: 0.8s; }
+.art-card:hover img { transform: scale(1.08); }
+
+.card-info { padding: 20px; background: white; }
+.card-title { font-weight: 700; font-size: 1.15rem; color: #444; margin-bottom: 10px; }
+
+/* * ==========================================
+ * 5. 交互式查看器：深度磨砂玻璃遮罩
+ * ==========================================
+ */
+.universe-viewer {
+    position: fixed; 
+    inset: 0; 
+    z-index: 1000;
+    /* 使用半透明白色结合马卡龙色调的微弱渐变 */
+    background: linear-gradient(
+        135deg, 
+        rgba(255, 255, 255, 0.7) 0%, 
+        rgba(226, 209, 249, 0.4) 100%
+    ); 
+    /* 核心：高强度模糊滤镜，营造高级磨砂感 */
+    backdrop-filter: blur(25px) saturate(180%); 
+    -webkit-backdrop-filter: blur(25px) saturate(180%);
+    
+    display: flex; 
+    opacity: 0; 
+    pointer-events: none; 
+    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-y: auto; 
+    align-items: flex-start;
+}
+
+/* 当查看器激活时 */
+.universe-viewer.active { 
+    opacity: 1; 
+    pointer-events: all; 
+}
+
+/* 优化查看器内的侧边栏，使其也具备半透明感，不再是死板的纯白 */
+.viewer-aside {
+    width: 450px; 
+    min-height: 100vh; 
+    background: rgba(255, 255, 255, 0.85); 
+    backdrop-filter: blur(15px);
+    border-left: 1px solid rgba(255, 255, 255, 0.5);
+    display: flex; 
+    flex-direction: column;
+    box-shadow: -15px 0 35px rgba(0, 0, 0, 0.05);
+    /* 进场动画：从右侧滑入并带有透明度变化 */
+    transform: translateX(30px);
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.universe-viewer.active .viewer-aside {
+    transform: translateX(0);
+}
+
+/* 关闭按钮美化：悬浮在磨砂背景上的圆形按钮 */
+.viewer-main button {
+    background: rgba(255, 255, 255, 0.6) !important;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
+    color: var(--text-main) !important;
+    transition: all 0.3s ease !important;
+}
+
+.viewer-main button:hover {
+    background: var(--soft-pink) !important;
+    color: white !important;
+    transform: rotate(90deg) scale(1.1);
+}
+/* * ==========================================
+ * 6. Q弹 UI 元素
+ * ==========================================
+ */
+.btn-harmony {
+    background: linear-gradient(45deg, var(--soft-blue), #a2d2ff); 
+    color: white; border: none; padding: 14px 28px;
+    border-radius: 18px; cursor: pointer; font-weight: 700; 
+    transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 8px 20px rgba(116,192,252,0.3);
+}
+.btn-harmony:hover { transform: scale(1.08) translateY(-3px); box-shadow: 0 12px 25px rgba(116,192,252,0.4); }
+.btn-harmony:active { transform: scale(0.92); }
+
+/* Input 细节调整，移除所有 input 自带边框干扰 */
+.input-glass {
+    width: 100%; background: #f8f9fa; border: 2px solid transparent;
+    padding: 16px; border-radius: 20px; outline: none; transition: 0.3s;
+    font-family: inherit;
+    border: none;
+}
+.input-glass:focus { 
+    border-color: var(--soft-purple); background: #fff;
+    box-shadow: 0 10px 20px rgba(151,117,250,0.1);
+}
+
+/* 移动端菜单开关 */
+.mobile-toggle {
+    position: fixed; top: 25px; left: 25px; width: 55px; height: 55px;
+    background: var(--soft-blue); color: white; border-radius: 50%; 
+    display: none; align-items: center; justify-content: center; 
+    z-index: 1100; box-shadow: 0 10px 20px rgba(116,192,252,0.4);
+    font-size: 1.2rem;
+}
+
+/* 管理面板美化 */
+.admin-card {
+    background: #fff !important;
+    border: 2px dashed var(--soft-blue) !important;
+    transition: 0.3s;
+}
+.admin-card:hover { border-style: solid !important; transform: translateY(-5px); }
+
+@media (max-width: 1100px) {
+    .sheep-sidebar { transform: translateX(-110%); left: 0; top: 0; bottom: 0; border-radius: 0; }
+    .sheep-sidebar.mobile-active { transform: translateX(0); }
+    .main-stage { margin-left: 0; padding: 100px 20px 20px; }
+    .mobile-toggle { display: flex; }
+    .universe-viewer { flex-direction: column; }
+    .viewer-aside { width: 100%; min-height: auto; }
+}
+
+/* 滚动条 */
+.custom-scroll::-webkit-scrollbar { width: 8px; }
+.custom-scroll::-webkit-scrollbar-thumb { background: var(--soft-purple); border-radius: 10px; }
+
+/* 加载骨架屏 */
+.skeleton { 
+    background: linear-gradient(90deg, #f0f0f0 25%, #f8f8f8 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+}
+@keyframes skeleton-loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    </style>
+</head>
+<body>
+
+<div id="app" v-cloak>
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <aside class="sheep-sidebar" :class="{'mobile-active': mobileMenu}">
+        <div class="avatar-container">
+            <div class="avatar-circle">
+                <img :src="avatarUrl" alt="小羊酱">
+            </div>
+            <div class="online-badge"></div>
+        </div>
+
+        <div class="sheep-profile">
+            <h2>小羊酱 <span style="font-size: 0.8rem; vertical-align: middle; color: var(--soft-blue);">V1.0</span></h2>
+            <p>{{ profile.bio }}</p>
+        </div>
+
+        <ul class="nav-menu">
+            <li class="nav-item active"><i class="fa-solid fa- palette"></i> 灵感画廊</li>
+            <li class="nav-item" @click="openAbout"><i class="fa-solid fa-heart"></i> 关于我</li>
+            <li class="nav-item" v-if="!session" @click="showLogin = true"><i class="fa-solid fa-lock"></i> 后台准入</li>
+            <li class="nav-item" v-else @click="handleLogout" style="color: #ff7675;"><i class="fa-solid fa-power-off"></i> 切断链路</li>
+        </ul>
+
+        <div style="flex:1"></div>
+        <div style="font-size: 0.7rem; color: #bbb; text-align: center;">
+            © 2026 SHEEPCHAN STUDIO<br>DESIGNED WITH LOVE
+        </div>
+    </aside>
+
+    <div class="mobile-toggle" @click="mobileMenu = !mobileMenu">
+        <i class="fa-solid" :class="mobileMenu ? 'fa-xmark' : 'fa-bars-staggered'"></i>
+    </div>
+
+    <main class="main-stage">
+        <div class="search-wrapper">
+            <i class="fa-solid fa-magnifying-glass" style="color: #ccc;"></i>
+            <input v-model="search" class="search-input" placeholder="搜索画作名称或心情标签...">
+        </div>
+
+        <section v-if="session" class="animate__animated animate__fadeIn admin-panel-wrapper" 
+         style="margin-bottom: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+    <div class="admin-card" style="background: white; padding: 30px; border-radius: var(--radius-md); box-shadow: var(--shadow);">
+        <h3 style="margin-top:0;"><i class="fa-solid fa-cloud-arrow-up"></i> 发布新作</h3>
+        <div style="display: grid; gap: 15px;">
+            <input v-model="newArt.title" class="input-glass" placeholder="画作名称">
+            <div class="file-input-wrapper">
+                <input type="file" @change="onFileSelected" style="font-size: 0.8rem;">
+            </div>
+            <textarea v-model="newArt.desc" class="input-glass" rows="2" placeholder="写下故事..."></textarea>
+            <button @click="uploadArt" :disabled="loading" class="btn-harmony">同步到云端</button>
+        </div>
+    </div>
+
+    <div class="admin-card" style="background: white; padding: 30px; border-radius: var(--radius-md); box-shadow: var(--shadow); border: 1px solid var(--soft-blue);">
+        <h3 style="margin-top:0; color: var(--soft-blue);"><i class="fa-solid fa-user-gear"></i> 个人档维护</h3>
+        <div style="display: grid; gap: 10px;">
+            <label style="font-size: 0.8rem; color: #999;">侧边栏简介</label>
+            <input v-model="profile.bio" class="input-glass" placeholder="显示在名字下方">
+            <label style="font-size: 0.8rem; color: #999;">关于我 详述</label>
+            <textarea v-model="profile.about_content" class="input-glass" rows="2" placeholder="关于我的详细内容..."></textarea>
+            <button @click="updateProfile" class="btn-harmony" style="background: #20c997;">保存信息</button>
+        </div>
+    </div>
+</section>
+
+        <div v-if="isInitialLoading" class="waterfall">
+            <div v-for="i in 6" :key="i" class="skeleton" style="height: 300px; margin-bottom: 25px;"></div>
+        </div>
+
+        <div class="waterfall">
+            <div v-for="art in filteredArtworks" :key="art.id" class="art-card animate__animated animate__fadeInUp" @click="openViewer(art)">
+                <img :src="art.image_url" loading="lazy">
+                <div class="card-info">
+                    <span class="card-title">{{ art.title }}</span>
+                    <div class="card-meta">
+                        <span><i class="fa-solid fa-calendar-day"></i> {{ formatDate(art.created_at) }}</span>
+                        <span><i class="fa-solid fa-heart" :style="{color: art.likes > 0 ? '#ff7675' : '#eee'}"></i> {{ art.likes }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="universe-viewer" :class="{active: activeArt}">
+        <div class="viewer-main" v-if="activeArt">
+
+            <button @click="activeArt = null" 
+        style="position: fixed; top: 30px; left: 30px; z-index: 2001; background: rgba(255,255,255,0.8); border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 2rem; cursor: pointer; color: #333; box-shadow: 0 5px 15px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center;">
+    &times;
+</button>
+
+            <img :src="activeArt.image_url" class="viewer-img">
+        </div>
+
+        <aside class="viewer-aside" v-if="activeArt">
+            <div style="padding: 40px 40px 20px; border-bottom: 1px solid #f9f9f9;">
+                <h2 style="margin:0; font-size: 1.8rem;">{{ activeArt.title }}</h2>
+                <p style="color: var(--text-sub); line-height: 1.8; margin-top: 20px;">{{ activeArt.description }}</p>
+                
+                <div style="margin-top: 30px; display:flex; gap:15px;">
+                    <button class="btn-harmony" @click="likeArt(activeArt)">
+                        <i class="fa-solid fa-heart"></i> {{ activeArt.likes }} 喜欢
+                    </button>
+                    <button v-if="session" class="btn-harmony" style="background: #ff7675;" @click="deleteArt(activeArt)">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="comment-section custom-scroll">
+                <h4 style="margin-bottom: 20px;">共鸣回响 ({{ comments.length }})</h4>
+                <div v-if="comments.length === 0" style="text-align:center; padding:40px; color: #ccc;">
+                    <i class="fa-solid fa-feather" style="font-size: 2rem;"></i>
+                    <p>尚无回响，快来留下你的足迹吧。</p>
+                </div>
+                <div v-for="c in comments" :key="c.id" class="comment-item">
+                    <div class="comment-user">@{{ c.nickname }}</div>
+                    <div class="comment-body">{{ c.content }}</div>
+                </div>
+            </div>
+
+            <div style="padding: 30px; background: #fafafa;">
+                <input v-model="commentForm.name" class="input-glass" style="margin-bottom:10px; padding:10px;" placeholder="你的代号...">
+                <div style="display:flex; gap:10px;">
+                    <textarea v-model="commentForm.body" class="input-glass" rows="1" style="flex:1; margin:0;" placeholder="写下你的想法..."></textarea>
+                    <button @click="postComment" :disabled="isSubmitting || cooldown > 0" class="btn-harmony">
+                        <span v-if="!isSubmitting">{{ cooldown > 0 ? cooldown + 's' : '发布' }}</span>
+                        <i v-else class="fa-solid fa-spinner fa-spin"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <div v-if="showLogin" class="universe-viewer active" style="justify-content:center; align-items:center;">
+        <div style="width: 380px; background: white; padding: 40px; border-radius: var(--radius-lg); box-shadow: 0 30px 60px rgba(0,0,0,0.1); text-align: center;">
+            <div style="width: 70px; height: 70px; background: var(--soft-blue); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem; margin-bottom: 20px;">
+                <i class="fa-solid fa-shield-heart"></i>
+            </div>
+            <h2 style="margin:0;">管理员校验</h2>
+            <p style="color: #999; margin: 15px 0 25px;">请输入授权凭证以访问后台</p>
+            
+            <input v-model="loginForm.email" class="input-glass" style="margin-bottom:15px;" placeholder="Access Email">
+            <input v-model="loginForm.password" type="password" class="input-glass" placeholder="Security Key">
+            
+            <button @click="handleLogin" class="btn-harmony" style="width: 100%; margin-top: 25px; height: 50px;">
+                执行链路验证
+            </button>
+            <p @click="showLogin = false" style="margin-top:20px; color: #ccc; cursor: pointer; font-size: 0.85rem;">放弃并返回</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, onMounted, computed } = Vue;
+
+// --- 初始化配置 ---
+const SB_URL = "https://wxdcjsouoludauhcczsy.supabase.co".trim();
+const SB_KEY = "sb_publishable_zJLHwzZBlMoRN2-THTwspA_m19GbcTo".trim();
+
+// 【修复 1】Supabase 的正确初始化方式是调用 createClient，而不是用 supabase.createClient
+// 且建议变量名稍微区分，避免与全局库名冲突
+const sbClient = supabase.createClient(SB_URL, SB_KEY);
+
+createApp({
+    setup() {
+
+
+
+        // 【修复 2】头像地址请确保是一个有效的 PNG 链接，如果是空字符串或占位符，请先填一个默认图测试
+        const avatarUrl = ref('https://pub-141831e61e69445289222976a15b6fb3.r2.dev/Image_to_url_V2/b_396cb917efa18ffcc714a73d7ba78376-imagetourl.cloud-1774984393038-hg4euf.jpg'); 
+        
+        const artworks = ref([]);
+        const comments = ref([]);
+        const activeArt = ref(null);
+        const search = ref("");
+        const session = ref(null);
+        const loading = ref(false);
+        const isInitialLoading = ref(true);
+
+
+        // --- [新增] 个人配置数据 ---
+const profile = ref({ bio: '加载中...', about_content: '' });
+
+        const openAbout = () => {
+    Swal.fire({
+
+
+    title: '关于小羊酱',
+         html: `<div style="text-align:left; line-height:1.8; color:#666;">
+             ${profile.value.about_content || '还没有写自我介绍哦...'}</div>
+             
+        `,
+
+        confirmButtonText: '收到啦',
+        confirmButtonColor: 'var(--soft-blue)',
+        imageUrl: avatarUrl.value,
+        imageWidth: 100,
+        imageHeight: 100,
+        imageAlt: 'SheepChan',
+        customClass: { popup: 'animated fadeInDown' }
+    });
+    
+};
+
+
+// 获取配置
+
+const fetchProfile = async () => {
+    try {
+        // 确保数据库表名是 'profile' 且 ID 为 1 的记录存在
+        const { data, error } = await sbClient.from('profile').select('*').eq('id', 1).maybeSingle();
+        
+        if (error) throw error;
+        if (data) {
+            profile.value = data;
+            console.log("个人简介加载成功:", data);
+        } else {
+            // 如果没找到 ID 为 1 的数据，给一个默认值防止一直显示“加载中”
+            profile.value = { bio: '还未设置简介哦', about_content: '' };
+        }
+    } catch (e) {
+        console.error("简介获取失败:", e.message);
+        profile.value = { bio: '简介加载失败', about_content: '' };
+    }
+};
+
+// 更新配置
+const updateProfile = async () => {
+    const { error } = await sbClient.from('profile').update({
+        bio: profile.value.bio,
+        about_content: profile.value.about_content
+    }).eq('id', 1);
+    if (!error) Swal.fire('同步成功', '个人信息已更新', 'success');
+    else Swal.fire('同步失败', error.message, 'error');
+};
+
+
+
+        const showLogin = ref(false);
+        const mobileMenu = ref(false);
+
+        const isSubmitting = ref(false);
+        const cooldown = ref(0);
+        const commentForm = ref({ name: '', body: '' });
+        const loginForm = ref({ email: '', password: '' });
+        const newArt = ref({ title: '', desc: '', file: null });
+
+        // --- 所有内部逻辑中的 supabase 全部改为 sbClient ---
+
+        const fetchArt = async () => {
+            try {
+                const { data, error } = await sbClient.from('artworks').select('*').order('created_at', { ascending: false });
+                if (error) throw error;
+                artworks.value = data || [];
+            } catch (e) {
+                console.error("数据获取失败:", e.message);
+            } finally {
+                isInitialLoading.value = false;
+            }
+        };
+
+        const fetchComments = async (artId) => {
+            const { data } = await sbClient.from('comments').select('*').eq('art_id', artId).order('created_at', { ascending: false });
+            comments.value = data || [];
+        };
+
+        const openViewer = (art) => {
+            activeArt.value = art;
+            fetchComments(art.id);
+            document.body.style.overflow = 'hidden';
+        };
+
+        const postComment = async () => {
+            if (isSubmitting.value || cooldown.value > 0) return;
+            if (!commentForm.value.body.trim()) return;
+
+            isSubmitting.value = true;
+            const { error } = await sbClient.from('comments').insert([{
+                art_id: activeArt.value.id,
+                nickname: commentForm.value.name || '次元访客',
+                content: commentForm.value.body
+            }]);
+
+            if (!error) {
+                commentForm.value.body = '';
+                fetchComments(activeArt.value.id);
+                startCooldown();
+            }
+            isSubmitting.value = false;
+        };
+
+        const startCooldown = () => {
+            cooldown.value = 10;
+            const timer = setInterval(() => {
+                cooldown.value--;
+                if (cooldown.value <= 0) clearInterval(timer);
+            }, 1000);
+        };
+
+        const onFileSelected = (e) => newArt.value.file = e.target.files[0];
+        
+        const uploadArt = async () => {
+            if (!newArt.value.file || !newArt.value.title) return;
+            loading.value = true;
+            try {
+                const file = newArt.value.file;
+                const fileName = `${Date.now()}_${file.name}`;
+                // 确保你的 Supabase Bucket 名称确实叫 'gallery'
+                await sbClient.storage.from('gallery').upload(fileName, file);
+                const { data: urlData } = sbClient.storage.from('gallery').getPublicUrl(fileName);
+                
+                await sbClient.from('artworks').insert([{
+                    title: newArt.value.title,
+                    description: newArt.value.desc,
+                    image_url: urlData.publicUrl
+                }]);
+                
+                newArt.value = { title: '', desc: '', file: null };
+                await fetchArt();
+                Swal.fire('发布成功', '灵感已同步至云端', 'success');
+            } catch (e) { 
+                Swal.fire('同步失败', e.message, 'error'); 
+            } finally {
+                loading.value = false;
+            }
+        };
+
+        const likeArt = async (art) => {
+            const { data } = await sbClient.from('artworks').update({ likes: (art.likes || 0) + 1 }).eq('id', art.id).select();
+            if (data) art.likes = data[0].likes;
+        };
+
+        const handleLogin = async () => {
+            const { data, error } = await sbClient.auth.signInWithPassword(loginForm.value);
+            if (!error) {
+                session.value = data.session;
+                showLogin.value = false;
+                Swal.fire('欢迎回来', '链路已接通', 'success');
+            } else { 
+                Swal.fire('鉴权失败', '请检查凭证是否正确', 'error'); 
+            }
+        };
+
+        const handleLogout = async () => {
+            await sbClient.auth.signOut();
+            session.value = null;
+            location.reload();
+        };
+
+        const formatDate = (dateStr) => {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return `${date.getFullYear()}/${date.getMonth()+1}/${date.getDate()}`;
+        };
+
+        const filteredArtworks = computed(() => {
+            const q = search.value.toLowerCase();
+            return artworks.value.filter(a => 
+                (a.title && a.title.toLowerCase().includes(q)) || 
+                (a.description && a.description.toLowerCase().includes(q))
+            );
+        });
+
+        onMounted(async () => {
+    const { data } = await sbClient.auth.getSession();
+    session.value = data.session;
+    await fetchArt();
+    await fetchProfile(); // [新增] 加载个人配置
+});
+
+        return {
+            // 变量
+            profile, avatarUrl, artworks, comments, activeArt, search, session, 
+            loading, isInitialLoading, showLogin, mobileMenu, commentForm, 
+            loginForm, newArt, isSubmitting, cooldown,
+            
+            // 函数
+            updateProfile, openAbout, postComment, openViewer, onFileSelected, 
+            uploadArt, likeArt, handleLogin, handleLogout, formatDate, 
+            filteredArtworks,
+            
+            // 删除函数直接写在这里
+deleteArt: async (art) => { // 注意这里传入整个 art 对象，而不仅仅是 ID
+    const result = await Swal.fire({
+        title: '确定要彻底抹除吗？',
+        text: '这将同时删除数据库记录和云端图片文件。',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d63031',
+        confirmButtonText: '确定删除',
+        target: document.getElementById('app') 
+    });
+
+    if (result.isConfirmed) {
+        try {
+            // 1. 从 URL 中解析出文件名 (假设你的 URL 格式固定)
+            // 例如: .../storage/v1/object/public/gallery/171195.png
+            const urlParts = art.image_url.split('/');
+            const fileName = urlParts[urlParts.length - 1];
+
+            // 2. 删除存储桶中的物理文件
+            const { error: storageError } = await sbClient
+                .storage
+                .from('gallery')
+                .remove([fileName]);
+
+            if (storageError) console.warn("存储桶文件删除失败（可能文件已被手动删除）:", storageError.message);
+
+            // 3. 删除数据库中的记录
+            const { error: dbError } = await sbClient
+                .from('artworks')
+                .delete()
+                .eq('id', art.id);
+
+            if (dbError) throw dbError;
+
+            // 4. 更新 UI
+            artworks.value = artworks.value.filter(a => a.id !== art.id);
+            activeArt.value = null;
+            document.body.style.overflow = 'auto';
+            Swal.fire('清理完毕', '数据库与物理文件已同步抹除', 'success');
+
+        } catch (error) {
+            console.error("删除流程出错:", error);
+            Swal.fire('删除失败', error.message, 'error');
+        }
+    }
+}
+        };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>
