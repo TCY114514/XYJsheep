@@ -194,70 +194,86 @@ body {
 .card-title { font-weight: 700; font-size: 1.15rem; color: #444; margin-bottom: 10px; }
 
 /* * ==========================================
- * 5. 交互式查看器：深度磨砂玻璃遮罩
+ * 5. 沉浸式查看器：全屏毛玻璃 + 悬浮卡片
  * ==========================================
  */
+/* 查看器主容器 */
 .universe-viewer {
-    position: fixed; 
-    inset: 0; 
-    z-index: 1000;
-    /* 使用半透明白色结合马卡龙色调的微弱渐变 */
-    background: linear-gradient(
-        135deg, 
-        rgba(255, 255, 255, 0.7) 0%, 
-        rgba(226, 209, 249, 0.4) 100%
-    ); 
-    /* 核心：高强度模糊滤镜，营造高级磨砂感 */
-    backdrop-filter: blur(25px) saturate(180%); 
-    -webkit-backdrop-filter: blur(25px) saturate(180%);
-    
-    display: flex; 
-    opacity: 0; 
-    pointer-events: none; 
-    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-    overflow-y: auto; 
-    align-items: flex-start;
+    position: fixed; inset: 0; z-index: 2000;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+    background: radial-gradient(circle at center, rgba(226, 209, 249, 0.3) 0%, rgba(255, 255, 255, 0.8) 100%);
+    backdrop-filter: blur(25px) saturate(180%);
+}
+.universe-viewer.active { opacity: 1; pointer-events: all; }
+
+/* 悬浮大卡片 */
+.viewer-content-box {
+    width: 92vw; max-width: 1200px; height: 85vh;
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid #fff; border-radius: 40px;
+    display: flex; overflow: hidden;
+    box-shadow: 0 40px 100px rgba(151, 117, 250, 0.15);
+    transform: scale(0.95) translateY(30px);
+    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.universe-viewer.active .viewer-content-box { transform: scale(1) translateY(0); }
+
+/* 图片区域 */
+.viewer-main {
+    flex: 1.4; background: #fcfcfc;
+    display: flex; align-items: center; justify-content: center;
+    padding: 30px; position: relative;
+}
+.viewer-img {
+    max-width: 100%; max-height: 100%;
+    object-fit: contain; border-radius: 20px;
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.08));
 }
 
-/* 当查看器激活时 */
-.universe-viewer.active { 
-    opacity: 1; 
-    pointer-events: all; 
-}
-
-/* 优化查看器内的侧边栏，使其也具备半透明感，不再是死板的纯白 */
+/* 侧边信息区 */
 .viewer-aside {
-    width: 450px; 
-    min-height: 100vh; 
-    background: rgba(255, 255, 255, 0.85); 
-    backdrop-filter: blur(15px);
-    border-left: 1px solid rgba(255, 255, 255, 0.5);
-    display: flex; 
-    flex-direction: column;
-    box-shadow: -15px 0 35px rgba(0, 0, 0, 0.05);
-    /* 进场动画：从右侧滑入并带有透明度变化 */
-    transform: translateX(30px);
-    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.universe-viewer.active .viewer-aside {
-    transform: translateX(0);
-}
-
-/* 关闭按钮美化：悬浮在磨砂背景上的圆形按钮 */
-.viewer-main button {
-    background: rgba(255, 255, 255, 0.6) !important;
+    flex: 1; display: flex; flex-direction: column;
+    background: rgba(255, 255, 255, 0.5);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.8) !important;
-    color: var(--text-main) !important;
-    transition: all 0.3s ease !important;
+    border-left: 1px solid rgba(0,0,0,0.03);
 }
 
-.viewer-main button:hover {
-    background: var(--soft-pink) !important;
-    color: white !important;
-    transform: rotate(90deg) scale(1.1);
+/* 头部信息 */
+.viewer-info-header { padding: 40px; border-bottom: 1px solid rgba(0,0,0,0.03); }
+.viewer-info-header h2 { font-size: 1.8rem; margin: 0; color: var(--text-main); }
+.description-text { color: #7f8c8d; line-height: 1.6; margin-top: 15px; font-size: 1rem; }
+
+/* 交互栏 */
+.action-bar { display: flex; gap: 12px; margin-top: 25px; }
+.btn-like { background: linear-gradient(45deg, var(--soft-blue), var(--soft-purple)) !important; }
+.btn-delete { background: #ff7675 !important; min-width: 50px; }
+
+/* 评论列表 */
+.comment-section { flex: 1; overflow-y: auto; padding: 30px 40px; }
+.comment-item { margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px dashed #eee; }
+.comment-user { font-weight: 600; color: var(--soft-blue); font-size: 0.9rem; margin-bottom: 5px; }
+.comment-body { color: #555; line-height: 1.5; font-size: 0.95rem; }
+.no-comments { text-align: center; color: #ccc; padding: 40px 0; }
+
+/* 评论发布区 */
+.comment-footer { padding: 25px 40px; background: rgba(255, 255, 255, 0.8); border-top: 1px solid rgba(0,0,0,0.03); }
+.name-input { margin-bottom: 10px; font-size: 0.9rem; }
+.input-group { display: flex; gap: 10px; }
+.text-area { flex: 1; min-height: 45px; resize: none; font-size: 0.95rem; }
+.btn-send { min-width: 80px; }
+
+/* 关闭按钮 */
+.close-viewer {
+    position: absolute; top: 20px; left: 20px;
+    width: 45px; height: 45px; border-radius: 50%;
+    background: #fff; border: none; cursor: pointer;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; color: #666; transition: 0.3s; z-index: 10;
 }
+.close-viewer:hover { transform: scale(1.1) rotate(90deg); color: var(--soft-pink); }
 /* * ==========================================
  * 6. Q弹 UI 元素
  * ==========================================
@@ -321,6 +337,14 @@ body {
     animation: skeleton-loading 1.5s infinite;
 }
 @keyframes skeleton-loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+
+/* 确保删除确认弹窗在二级页面 (z-index: 2000) 之上 */
+.swal2-container {
+    z-index: 3000 !important;
+}
+
+
     </style>
 </head>
 <body>
@@ -412,36 +436,41 @@ body {
         </div>
     </main>
 
-    <div class="universe-viewer" :class="{active: activeArt}">
-        <div class="viewer-main" v-if="activeArt">
-
-            <button @click="activeArt = null" 
-        style="position: fixed; top: 30px; left: 30px; z-index: 2001; background: rgba(255,255,255,0.8); border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 2rem; cursor: pointer; color: #333; box-shadow: 0 5px 15px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center;">
-    &times;
-</button>
-
+<div class="universe-viewer" :class="{active: activeArt}" @click.self="activeArt = null">
+    <div class="viewer-content-box" v-if="activeArt">
+        
+        <div class="viewer-main">
+            <button class="close-viewer" @click="activeArt = null">
+                <i class="fa-solid fa-times"></i>
+            </button>
             <img :src="activeArt.image_url" class="viewer-img">
         </div>
 
-        <aside class="viewer-aside" v-if="activeArt">
-            <div style="padding: 40px 40px 20px; border-bottom: 1px solid #f9f9f9;">
-                <h2 style="margin:0; font-size: 1.8rem;">{{ activeArt.title }}</h2>
-                <p style="color: var(--text-sub); line-height: 1.8; margin-top: 20px;">{{ activeArt.description }}</p>
+        <aside class="viewer-aside custom-scroll">
+            <div class="viewer-info-header">
+                <h2>{{ activeArt.title }}</h2>
+                <p class="description-text">{{ activeArt.description }}</p>
                 
-                <div style="margin-top: 30px; display:flex; gap:15px;">
-                    <button class="btn-harmony" @click="likeArt(activeArt)">
-                        <i class="fa-solid fa-heart"></i> {{ activeArt.likes }} 喜欢
-                    </button>
-                    <button v-if="session" class="btn-harmony" style="background: #ff7675;" @click="deleteArt(activeArt)">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
+                <div class="action-bar">
+    <button class="btn-harmony btn-like" @click="likeArt(activeArt)">
+        <i class="fa-solid fa-heart"></i> {{ activeArt.likes }} 喜欢
+    </button>
+    
+    <button class="btn-harmony" @click="downloadImage(activeArt.image_url, activeArt.title)" style="background: var(--soft-green);">
+        <i class="fa-solid fa-download"></i> 下载
+    </button>
+
+    <button v-if="session" class="btn-harmony btn-delete" @click="deleteArt(activeArt)">
+        <i class="fa-solid fa-trash"></i>
+    </button>
+</div>
+
             </div>
 
-            <div class="comment-section custom-scroll">
-                <h4 style="margin-bottom: 20px;">共鸣回响 ({{ comments.length }})</h4>
-                <div v-if="comments.length === 0" style="text-align:center; padding:40px; color: #ccc;">
-                    <i class="fa-solid fa-feather" style="font-size: 2rem;"></i>
+            <div class="comment-section">
+                <h4>共鸣回响 ({{ comments.length }})</h4>
+                <div v-if="comments.length === 0" class="no-comments">
+                    <i class="fa-solid fa-feather"></i>
                     <p>尚无回响，快来留下你的足迹吧。</p>
                 </div>
                 <div v-for="c in comments" :key="c.id" class="comment-item">
@@ -450,11 +479,11 @@ body {
                 </div>
             </div>
 
-            <div style="padding: 30px; background: #fafafa;">
-                <input v-model="commentForm.name" class="input-glass" style="margin-bottom:10px; padding:10px;" placeholder="你的代号...">
-                <div style="display:flex; gap:10px;">
-                    <textarea v-model="commentForm.body" class="input-glass" rows="1" style="flex:1; margin:0;" placeholder="写下你的想法..."></textarea>
-                    <button @click="postComment" :disabled="isSubmitting || cooldown > 0" class="btn-harmony">
+            <div class="comment-footer">
+                <input v-model="commentForm.name" class="input-glass name-input" placeholder="你的代号...">
+                <div class="input-group">
+                    <textarea v-model="commentForm.body" class="input-glass text-area" rows="1" placeholder="写下你的想法..."></textarea>
+                    <button @click="postComment" :disabled="isSubmitting || cooldown > 0" class="btn-harmony btn-send">
                         <span v-if="!isSubmitting">{{ cooldown > 0 ? cooldown + 's' : '发布' }}</span>
                         <i v-else class="fa-solid fa-spinner fa-spin"></i>
                     </button>
@@ -462,6 +491,7 @@ body {
             </div>
         </aside>
     </div>
+</div>
 
     <div v-if="showLogin" class="universe-viewer active" style="justify-content:center; align-items:center;">
         <div style="width: 380px; background: white; padding: 40px; border-radius: var(--radius-lg); box-shadow: 0 30px 60px rgba(0,0,0,0.1); text-align: center;">
@@ -483,7 +513,7 @@ body {
 </div>
 
 <script>
-    const { createApp, ref, onMounted, computed } = Vue;
+    const { createApp, ref, onMounted, computed , watch } = Vue;
 
 // --- 初始化配置 ---
 const SB_URL = "https://wxdcjsouoludauhcczsy.supabase.co".trim();
@@ -495,6 +525,8 @@ const sbClient = supabase.createClient(SB_URL, SB_KEY);
 
 createApp({
     setup() {
+
+
 
 
 
@@ -599,7 +631,7 @@ const updateProfile = async () => {
         const openViewer = (art) => {
             activeArt.value = art;
             fetchComments(art.id);
-            document.body.style.overflow = 'hidden';
+       //     document.body.style.overflow = 'hidden';
         };
 
         const postComment = async () => {
@@ -631,31 +663,77 @@ const updateProfile = async () => {
 
         const onFileSelected = (e) => newArt.value.file = e.target.files[0];
         
-        const uploadArt = async () => {
-            if (!newArt.value.file || !newArt.value.title) return;
-            loading.value = true;
-            try {
-                const file = newArt.value.file;
-                const fileName = `${Date.now()}_${file.name}`;
-                // 确保你的 Supabase Bucket 名称确实叫 'gallery'
-                await sbClient.storage.from('gallery').upload(fileName, file);
-                const { data: urlData } = sbClient.storage.from('gallery').getPublicUrl(fileName);
-                
-                await sbClient.from('artworks').insert([{
-                    title: newArt.value.title,
-                    description: newArt.value.desc,
-                    image_url: urlData.publicUrl
-                }]);
-                
-                newArt.value = { title: '', desc: '', file: null };
-                await fetchArt();
-                Swal.fire('发布成功', '灵感已同步至云端', 'success');
-            } catch (e) { 
-                Swal.fire('同步失败', e.message, 'error'); 
-            } finally {
-                loading.value = false;
-            }
-        };
+
+
+       const uploadArt = async () => {
+    if (!newArt.value.file || !newArt.value.title) return;
+    loading.value = true;
+    
+    try {
+        const file = newArt.value.file;
+        
+        // 1. 优化文件名：只保留时间戳 + 随机数 + 原始后缀，彻底避开中文名导致的 400 错误
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${Date.now()}_${Math.floor(Math.random() * 1000)}.${fileExt}`;
+
+        // 2. 上传至 Supabase Storage
+        // 注意：这里显式获取 error 对象，因为 Supabase 的异常有时不会直接被 try-catch 捕获
+        const { error: uploadError } = await sbClient.storage
+            .from('gallery')
+            .upload(fileName, file, {
+                cacheControl: '3600',
+                upsert: false
+            });
+
+        if (uploadError) {
+            // 如果报错是 400，通常是 Bucket 权限没开或设置了 Private
+            throw new Error(`文件上传失败: ${uploadError.message}`);
+        }
+
+        // 3. 获取公开访问 URL
+        const { data: urlData } = sbClient.storage.from('gallery').getPublicUrl(fileName);
+        if (!urlData || !urlData.publicUrl) {
+            throw new Error('无法生成图片预览链接');
+        }
+
+        // 4. 将记录插入数据库
+        const { error: dbError } = await sbClient.from('artworks').insert([{
+            title: newArt.value.title,
+            description: newArt.value.desc,
+            image_url: urlData.publicUrl
+        }]);
+
+        if (dbError) throw new Error(`数据库记录失败: ${dbError.message}`);
+
+        // 5. 成功后的清理与反馈
+        newArt.value = { title: '', desc: '', file: null };
+        
+        // 重置 input 文件选择器（如果有引用的话）
+        const fileInput = document.querySelector('input[type="file"]');
+        if (fileInput) fileInput.value = '';
+
+        await fetchArt();
+        Swal.fire({
+            title: '发布成功',
+            text: '灵感已同步至云端',
+            icon: 'success',
+            confirmButtonColor: 'var(--soft-purple)'
+        });
+
+    } catch (e) {
+        console.error('详细错误堆栈:', e);
+        Swal.fire({
+            title: '同步失败',
+            text: e.message || '请检查网络或存储桶权限',
+            icon: 'error',
+            confirmButtonColor: 'var(--accent)'
+        });
+    } finally {
+        loading.value = false;
+    }
+};
+
+
 
         const likeArt = async (art) => {
             const { data } = await sbClient.from('artworks').update({ likes: (art.likes || 0) + 1 }).eq('id', art.id).select();
@@ -693,12 +771,53 @@ const updateProfile = async () => {
             );
         });
 
+
+        // 需要先从 Vue 导入 watch
+// const { createApp, ref, onMounted, computed, watch } = Vue; 
+
+watch(activeArt, (newVal) => {
+    if (newVal) {
+        // 打开查看器，禁用滚动
+        document.body.style.overflow = 'hidden';
+    } else {
+        // 关闭查看器，恢复滚动
+        document.body.style.overflow = 'auto';
+    }
+});
+
+
         onMounted(async () => {
     const { data } = await sbClient.auth.getSession();
     session.value = data.session;
     await fetchArt();
     await fetchProfile(); // [新增] 加载个人配置
 });
+
+
+// 在 setup() 内部添加
+const downloadImage = async (url, title) => {
+    try {
+        const response = await fetch(url);
+        const blob = await response.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+        
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        // 设置下载后的文件名，保留原始后缀
+        const suffix = url.split('.').pop().split('?')[0] || 'jpg';
+        link.download = `${title || 'sheep_inspiration'}.${suffix}`;
+        
+        document.body.appendChild(link);
+        link.click();
+        
+        // 清理内存
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+        console.error('下载失败:', error);
+        Swal.fire('下载失败', '由于浏览器安全策略限制，请尝试长按图片保存', 'error');
+    }
+};
 
         return {
             // 变量
@@ -707,7 +826,7 @@ const updateProfile = async () => {
             loginForm, newArt, isSubmitting, cooldown,
             
             // 函数
-            updateProfile, openAbout, postComment, openViewer, onFileSelected, 
+            updateProfile, openAbout, postComment, openViewer, onFileSelected, downloadImage,
             uploadArt, likeArt, handleLogin, handleLogout, formatDate, 
             filteredArtworks,
             
@@ -720,7 +839,6 @@ deleteArt: async (art) => { // 注意这里传入整个 art 对象，而不仅�
         showCancelButton: true,
         confirmButtonColor: '#d63031',
         confirmButtonText: '确定删除',
-        target: document.getElementById('app') 
     });
 
     if (result.isConfirmed) {
@@ -749,7 +867,7 @@ deleteArt: async (art) => { // 注意这里传入整个 art 对象，而不仅�
             // 4. 更新 UI
             artworks.value = artworks.value.filter(a => a.id !== art.id);
             activeArt.value = null;
-            document.body.style.overflow = 'auto';
+       //     document.body.style.overflow = 'auto';
             Swal.fire('清理完毕', '数据库与物理文件已同步抹除', 'success');
 
         } catch (error) {
@@ -759,6 +877,10 @@ deleteArt: async (art) => { // 注意这里传入整个 art 对象，而不仅�
     }
 }
         };
+
+
+
+
     }
 }).mount('#app');
 </script>
